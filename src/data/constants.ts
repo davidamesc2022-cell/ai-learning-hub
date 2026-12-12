@@ -80,6 +80,19 @@ export const ADMIN_EMAILS = [
   "davidamesc2022@gmail.com"
 ];
 
+export const SHOW_MEMBERSHIPS = false;
+
+export const WHATSAPP_ENROLLMENT_NUMBER = "51913321222";
+
+export const NO_REFUND_POLICY_TEXT =
+  "No hay devolución por cambio de opinión ni porque el curso no resulte para ti. Un cobro duplicado o algo ofrecido que no se entregue se atienden según la ley.";
+
+export function getWhatsAppEnrollmentUrl(courseTitle: string, userEmail?: string): string {
+  const emailPart = userEmail ? ` Mi correo registrado es: ${userEmail}` : "";
+  const message = `Hola David Ames, deseo inscribirme en el curso "${courseTitle}".${emailPart}`;
+  return `https://wa.me/${WHATSAPP_ENROLLMENT_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
 export function isUserAdmin(email?: string | null): boolean {
   if (!email) return false;
   return ADMIN_EMAILS.includes(email.trim().toLowerCase());

@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, createContext, useContext, ReactNode } from "react";
 import type { User, AuthState, LoginCredentials, RegisterCredentials } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { isUserAdmin } from "@/data/constants";
 
 interface AuthContextType {
     user: User | null;
@@ -225,6 +226,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const enrollInCourse = useCallback(async (courseId: string) => {
         if (!state.user) return false;
         try {
+            // Solo permitir auto-matrícula en cursos gratuitos (para cursos de pago, solo el admin)
+            if (!isUserAdmin(state.user.email)) {
+                const { data: courseData, error: courseError } = await supabase
+                    .from('courses')
+                    .select('is_free')
+                    .eq('id', courseId)
+                    .maybeSingle();
+
+                if (courseError || !courseData?.is_free) {
+                    console.warn("Matrícula bloqueada: los cursos de pago solo los habilita el administrador.");
+                    return false;
+                }
+            }
+
             const { error } = await supabase
                 .from('enrolled_courses')
                 .insert({

@@ -229,7 +229,7 @@ export default function Admin() {
       "Estudiante",
       "Correo Electrónico",
       "Curso",
-      "Precio (USD)",
+      "Precio (S/)",
       "Progreso (%)",
       "Estado",
       "Fecha de Inscripción"
@@ -491,7 +491,7 @@ export default function Admin() {
                       <SelectContent>
                         {courses.map(c => (
                           <SelectItem key={c.id} value={c.id}>
-                            {c.title} ({c.isFree ? 'Gratis' : `US$ ${c.price}`})
+                            {c.title} ({c.isFree ? 'Gratis' : `S/ ${c.price}`})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -701,7 +701,7 @@ export default function Admin() {
                       <div className="h-36 overflow-hidden relative">
                         <img src={c.thumbnail} alt={c.title} className="w-full h-full object-cover" />
                         <Badge className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm text-foreground">
-                          {c.isFree ? "Gratis" : `US$ ${c.price}`}
+                          {c.isFree ? "Gratis" : `S/ ${c.price}`}
                         </Badge>
                       </div>
                     )}

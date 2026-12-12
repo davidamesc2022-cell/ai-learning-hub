@@ -1,5 +1,6 @@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { NO_REFUND_POLICY_TEXT } from "@/data/constants";
 
 export default function Terms() {
   return (
@@ -40,9 +41,7 @@ export default function Terms() {
 
           <h2 className="text-2xl font-bold text-foreground mt-8">5. Pagos y Reembolsos</h2>
           <p>
-            Todos los pagos realizados son definitivos a menos que se indique lo contrario en una política técnica como la "garantía de 30 días".
-            Si usted hace uso de una garantía aplicable, el reembolso se procesará al mismo método de pago original y perderá acceso inmediato a 
-            la Plataforma y sus beneficios (certificados, comunidad, descargas).
+            {NO_REFUND_POLICY_TEXT}
           </p>
 
           <h2 className="text-2xl font-bold text-foreground mt-8">6. Terminación</h2>

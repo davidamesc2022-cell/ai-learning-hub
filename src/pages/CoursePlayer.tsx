@@ -14,7 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import Navbar from "@/components/layout/Navbar";
 import { useCourses } from "@/hooks/useCourses";
 import { useAuth } from "@/hooks/useAuth";
-import { isUserAdmin } from "@/data/constants";
+import { isUserAdmin, getWhatsAppEnrollmentUrl } from "@/data/constants";
 import VideoPlayer from "@/components/courses/VideoPlayer";
 
 export default function CoursePlayer() {
@@ -199,7 +199,7 @@ export default function CoursePlayer() {
                     <div className="text-right sm:text-right w-full sm:w-auto flex sm:flex-col justify-between items-center sm:items-end">
                       <span className="text-xs text-muted-foreground">Inversión</span>
                       <span className="text-lg font-black text-primary">
-                        {course.isFree ? "Gratis" : `US$ ${course.price}`}
+                        {course.isFree ? "Gratis" : `S/ ${course.price}`}
                       </span>
                     </div>
                   </div>
@@ -221,21 +221,21 @@ export default function CoursePlayer() {
                       </>
                     ) : (
                       <>
-                        <Link to={`/courses/${course.id}`} className="w-full sm:w-auto">
-                          <Button size="lg" className="w-full gradient-hero text-primary-foreground border-0 font-bold shadow-lg">
-                            Adquirir Curso ({course.isFree ? "Gratis" : `US$ ${course.price}`})
-                          </Button>
-                        </Link>
                         <a
-                          href={`https://wa.me/51953282247?text=${encodeURIComponent(`Hola David Ames, deseo matricularme en el curso "${course.title}". Mi correo registrado es: ${user.email}`)}`}
+                          href={getWhatsAppEnrollmentUrl(course.title, user.email)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full sm:w-auto"
                         >
-                          <Button size="lg" variant="outline" className="w-full border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10">
-                            <MessageCircle className="h-4 w-4 mr-2" /> Matrícula Directa por WhatsApp
+                          <Button size="lg" className="w-full gradient-hero text-primary-foreground border-0 font-bold shadow-lg">
+                            <MessageCircle className="h-4 w-4 mr-2" /> Inscríbete por WhatsApp ({course.isFree ? "Gratis" : `S/ ${course.price}`})
                           </Button>
                         </a>
+                        <Link to={`/courses/${course.id}`} className="w-full sm:w-auto">
+                          <Button size="lg" variant="outline" className="w-full">
+                            Ver Detalles del Curso
+                          </Button>
+                        </Link>
                       </>
                     )}
                   </div>

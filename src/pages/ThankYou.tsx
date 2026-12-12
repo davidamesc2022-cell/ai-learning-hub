@@ -72,7 +72,7 @@ export default function ThankYou() {
         
         <h1 className="text-4xl md:text-5xl font-extrabold mb-4">¡Compra Exitosa!</h1>
         <p className="text-lg text-muted-foreground mb-10 max-w-xl">
-          Gracias por confiar en nosotros, <span className="font-semibold text-foreground">{user?.name?.split(' ')[0]}</span>. Tu acceso al curso ya ha sido habilitado de por vida.
+          Gracias por confiar en nosotros, <span className="font-semibold text-foreground">{user?.name?.split(' ')[0]}</span>. Tu acceso al curso ya ha sido habilitado ({course.isFree ? "Acceso gratuito" : "Acceso por 1 año"}).
         </p>
         
         <div className="bg-card border border-border rounded-2xl p-6 md:p-8 max-w-lg w-full mb-10 shadow-lg shadow-primary/5">

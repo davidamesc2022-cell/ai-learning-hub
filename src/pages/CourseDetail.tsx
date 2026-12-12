@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Star, Users, Clock, Play, Lock, CheckCircle, Globe, Calendar, ArrowLeft, Shield, Infinity, Download, Loader2 } from "lucide-react";
+import { Star, Users, Clock, Play, Lock, CheckCircle, Globe, Calendar, ArrowLeft, Shield, Download, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,6 +11,7 @@ import Footer from "@/components/layout/Footer";
 import CourseCard from "@/components/CourseCard";
 import { useCourses } from "@/hooks/useCourses";
 import { useAuth } from "@/hooks/useAuth";
+import { SHOW_MEMBERSHIPS, NO_REFUND_POLICY_TEXT, getWhatsAppEnrollmentUrl } from "@/data/constants";
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -188,6 +189,7 @@ export default function CourseDetail() {
                                         return;
                                       }
                                       if (!isEnrolledIn(course.id)) {
+                                        if (!course.isFree) return;
                                         setIsEnrolling(true);
                                         await enrollInCourse(course.id);
                                         setIsEnrolling(false);
@@ -344,39 +346,41 @@ export default function CourseDetail() {
                       </Button>
                     ) : (
                       <>
-                        <div className="relative pt-2">
-                          <Link to="/pricing">
-                            <Button className="w-full gradient-hero text-primary-foreground border-0 h-14 text-base font-bold shadow-lg hover:opacity-90 relative overflow-hidden group">
-                              <span className="relative z-10 flex items-center justify-center gap-2">
-                                <Star className="h-5 w-5 fill-warning text-warning group-hover:scale-110 transition-transform" />
-                                Desbloquear Todo por $29/mes
-                              </span>
-                            </Button>
-                          </Link>
-                          <Badge className="absolute -top-1 left-1/2 -translate-x-1/2 bg-warning text-warning-foreground border-0 text-[10px] uppercase font-black tracking-widest z-20 shadow-sm">Recomendado</Badge>
+                        {SHOW_MEMBERSHIPS && (
+                          <div className="relative pt-2">
+                            <Link to="/pricing">
+                              <Button className="w-full gradient-hero text-primary-foreground border-0 h-14 text-base font-bold shadow-lg hover:opacity-90 relative overflow-hidden group">
+                                <span className="relative z-10 flex items-center justify-center gap-2">
+                                  <Star className="h-5 w-5 fill-warning text-warning group-hover:scale-110 transition-transform" />
+                                  Desbloquear Todo por $29/mes
+                                </span>
+                              </Button>
+                            </Link>
+                            <Badge className="absolute -top-1 left-1/2 -translate-x-1/2 bg-warning text-warning-foreground border-0 text-[10px] uppercase font-black tracking-widest z-20 shadow-sm">Recomendado</Badge>
+                          </div>
+                        )}
+
+                        <div className="text-center pb-1">
+                          <span className="text-3xl font-extrabold text-primary">S/ {course.price}</span>
                         </div>
-                        
-                        <Button 
-                          onClick={async () => {
-                            if (!user) {
-                              navigate("/auth");
-                              return;
-                            }
-                            setIsEnrolling(true);
-                            const success = await enrollInCourse(course.id);
-                            setIsEnrolling(false);
-                            if (success && safeModules.length > 0) {
-                              navigate(`/learn/${course.id}/${safeModules[0]?.lessons[0]?.id}`);
-                            }
-                          }}
-                          disabled={safeModules.length === 0 || isEnrolling}
-                          variant="secondary"
-                          className="w-full font-semibold border-0 bg-secondary hover:bg-secondary/80 text-secondary-foreground"
-                          size="lg"
+
+                        <a
+                          href={getWhatsAppEnrollmentUrl(course.title, user?.email)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block"
                         >
-                          {isEnrolling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                          Comprar solo este curso por S/ {course.price}
-                        </Button>
+                          <Button
+                            className="w-full gradient-hero text-primary-foreground border-0 h-12 text-base font-bold shadow-lg hover:opacity-90"
+                            size="lg"
+                          >
+                            <MessageCircle className="mr-2 h-5 w-5" />
+                            Inscríbete por WhatsApp
+                          </Button>
+                        </a>
+                        <p className="text-xs text-muted-foreground text-center">
+                          El acceso se habilita manualmente tras confirmar tu pago.
+                        </p>
                       </>
                     )}
                   </div>
@@ -389,9 +393,9 @@ export default function CourseDetail() {
                     <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" />Actualizado: {course.updatedAt}</p>
                     <p className="flex items-center gap-2"><Globe className="h-4 w-4 text-primary" />Idioma: Español</p>
                     <p className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-success" />Certificado de finalización</p>
-                    <p className="flex items-center gap-2"><Infinity className="h-4 w-4 text-primary" />Acceso de por vida</p>
+                    <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" />{course.isFree ? "Acceso gratuito" : "Acceso por 1 año"}</p>
                     <p className="flex items-center gap-2"><Download className="h-4 w-4 text-primary" />Recursos descargables</p>
-                    <p className="flex items-center gap-2"><Shield className="h-4 w-4 text-success" />Garantía 30 días</p>
+                    <p className="flex items-start gap-2 text-xs leading-relaxed pt-1"><Shield className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" /><span>{NO_REFUND_POLICY_TEXT}</span></p>
                   </div>
                 </div>
               </div>

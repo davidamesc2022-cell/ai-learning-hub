@@ -17,7 +17,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CourseCard from "@/components/CourseCard";
 import { useCourses } from "@/hooks/useCourses";
-import { plans, testimonials } from "@/data/constants";
+import { plans, testimonials, SHOW_MEMBERSHIPS } from "@/data/constants";
 import StudentWorldMap from "@/components/StudentWorldMap";
 import InstructorSection from "@/components/InstructorSection";
 
@@ -329,7 +329,8 @@ export default function Index() {
         </div>
       </section>
 
-      {/* Pricing Preview */}
+      {/* Pricing Preview (oculto mientras SHOW_MEMBERSHIPS sea false) */}
+      {SHOW_MEMBERSHIPS && (
       <section className="bg-muted/50 py-20 border-t border-border">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto text-center mb-10">
@@ -355,7 +356,7 @@ export default function Index() {
                 </div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">Cursos Individuales</h3>
-                  <p className="text-sm text-muted-foreground">¿Solo te interesa un tema? Puedes comprar cualquier curso por separado con un solo pago y acceso de por vida.</p>
+                  <p className="text-sm text-muted-foreground">¿Solo te interesa un tema? Puedes comprar cualquier curso por separado con un solo pago y acceso por 1 año.</p>
                 </div>
               </div>
             </div>
@@ -385,6 +386,7 @@ export default function Index() {
           </div>
         </div>
       </section>
+      )}
 
       <Footer />
     </div>

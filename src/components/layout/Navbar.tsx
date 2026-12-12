@@ -6,13 +6,13 @@ import { useNotificationStore } from "@/store/useNotificationStore";
 import { GlobalSearch } from "@/components/layout/GlobalSearch";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { isUserAdmin } from "@/data/constants";
+import { isUserAdmin, SHOW_MEMBERSHIPS } from "@/data/constants";
 import { useTheme } from "next-themes";
 
 const NAV_LINKS_PUBLIC = [
   { label: "Cursos", to: "/courses" },
   { label: "Comunidad", to: "/community" },
-  { label: "Precios", to: "/pricing" },
+  ...(SHOW_MEMBERSHIPS ? [{ label: "Precios", to: "/pricing" }] : []),
 ];
 
 const NAV_LINKS_AUTH = [

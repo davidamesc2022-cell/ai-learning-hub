@@ -1,13 +1,15 @@
-import { Link, useNavigate } from "react-router-dom";
-import { Trash2, CreditCard, ArrowRight, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Trash2, MessageCircle, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { useCartStore } from "@/store/useCartStore";
+import { useAuth } from "@/hooks/useAuth";
+import { NO_REFUND_POLICY_TEXT, getWhatsAppEnrollmentUrl } from "@/data/constants";
 
 export default function Cart() {
-  const navigate = useNavigate();
   const { cartCourse, clearCart } = useCartStore();
+  const { user } = useAuth();
 
   if (!cartCourse) {
     return (
@@ -86,18 +88,23 @@ export default function Cart() {
                 </div>
               </div>
               
-              <Button 
-                size="lg" 
-                className="w-full gradient-hero text-primary-foreground border-0 mb-4"
-                onClick={() => navigate('/checkout')}
+              <a
+                href={getWhatsAppEnrollmentUrl(cartCourse.title, user?.email)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block mb-4"
               >
-                <CreditCard className="mr-2 h-4 w-4" /> Proceder al pago
-              </Button>
-              
-              <div className="text-center">
-                <p className="text-xs text-muted-foreground flex items-center justify-center gap-1">
-                  <ShieldCheck className="h-3 w-3 text-success" /> Pago 100% seguro y encriptado
-                </p>
+                <Button
+                  size="lg"
+                  className="w-full gradient-hero text-primary-foreground border-0"
+                >
+                  <MessageCircle className="mr-2 h-4 w-4" /> Inscríbete por WhatsApp
+                </Button>
+              </a>
+
+              <div className="flex gap-2 items-start text-xs text-muted-foreground leading-relaxed">
+                <ShieldAlert className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                <p>{NO_REFUND_POLICY_TEXT}</p>
               </div>
             </div>
           </aside>
