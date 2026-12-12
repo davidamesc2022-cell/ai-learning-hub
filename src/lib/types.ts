@@ -7,14 +7,15 @@
 export type CourseCategory = "marketing" | "ia";
 export type CourseLevel = "Principiante" | "Intermedio" | "Avanzado";
 export type UserPlan = "free" | "pro" | "elite";
-export type ResourceType = "pdf" | "template" | "code" | "link";
+export type ResourceType = "pdf" | "template" | "code" | "link" | "zip";
 export type NotificationType = "badge" | "lesson" | "forum" | "payment" | "system";
 
 // ── Curso ────────────────────────────────────────────────────
 export interface Resource {
   id: string;
   name: string;
-  url: string;
+  url?: string;
+  storagePath?: string;
   type: ResourceType;
 }
 

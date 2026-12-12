@@ -76,7 +76,6 @@ export const testimonials: Testimonial[] = [
 ];
 
 export const ADMIN_EMAILS = [
-  "hablemos@davidamesc.com",
   "davidamesc2022@gmail.com"
 ];
 

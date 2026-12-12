@@ -236,8 +236,8 @@ export default function Community() {
   const [searchParams] = useSearchParams();
   const categoryParam = searchParams.get("category");
   
-  // Correos con permisos de administrador (Corporativo y Respaldo)
-  const ADMIN_EMAILS = ["hablemos@davidamesc.com", "davidamesc2022@gmail.com"]; 
+  // Correo con permisos de administrador
+  const ADMIN_EMAILS = ["davidamesc2022@gmail.com"]; 
   const isAdmin = user?.email ? ADMIN_EMAILS.includes(user.email) : false;
 
   const [search, setSearch] = useState("");

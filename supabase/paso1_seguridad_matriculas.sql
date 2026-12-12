@@ -16,16 +16,23 @@ BEGIN
   FOR pol IN
     SELECT policyname FROM pg_policies
     WHERE schemaname = 'public' AND tablename = 'enrolled_courses'
-      AND cmd IN ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+      AND cmd IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL')
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS %I ON public.enrolled_courses;', pol.policyname);
   END LOOP;
 END $$;
 
+-- Alumnos ven solo sus propias matrículas; el administrador ve todas
+CREATE POLICY "enrollments_select_own_or_admin" ON public.enrolled_courses
+FOR SELECT USING (
+  auth.uid() = user_id
+  OR auth.jwt()->>'email' IN ('davidamesc2022@gmail.com')
+);
+
 -- Solo el admin puede matricular en cursos de pago; el alumno solo en cursos gratuitos
 CREATE POLICY "enrollments_insert_admin_or_free" ON public.enrolled_courses
 FOR INSERT WITH CHECK (
-  auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com')
+  auth.jwt()->>'email' IN ('davidamesc2022@gmail.com')
   OR (
     auth.uid() = user_id
     AND EXISTS (
@@ -39,17 +46,17 @@ FOR INSERT WITH CHECK (
 CREATE POLICY "enrollments_update_own_or_admin" ON public.enrolled_courses
 FOR UPDATE USING (
   auth.uid() = user_id
-  OR auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com')
+  OR auth.jwt()->>'email' IN ('davidamesc2022@gmail.com')
 )
 WITH CHECK (
   auth.uid() = user_id
-  OR auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com')
+  OR auth.jwt()->>'email' IN ('davidamesc2022@gmail.com')
 );
 
 -- Solo admin puede eliminar matrículas
 CREATE POLICY "enrollments_delete_admin_only" ON public.enrolled_courses
 FOR DELETE USING (
-  auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com')
+  auth.jwt()->>'email' IN ('davidamesc2022@gmail.com')
 );
 
 -- Trigger (SECURITY INVOKER): impedir que un alumno cambie user_id, course_id o enrolled_at
@@ -59,7 +66,7 @@ BEGIN
   -- Permitir siempre al SQL Editor (postgres/supabase_admin o sin JWT) y a los admins
   IF auth.uid() IS NULL
      OR current_user IN ('postgres', 'supabase_admin')
-     OR COALESCE(auth.jwt()->>'email', '') IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com') THEN
+     OR COALESCE(auth.jwt()->>'email', '') IN ('davidamesc2022@gmail.com') THEN
     RETURN NEW;
   END IF;
 
@@ -91,7 +98,7 @@ BEGIN
   -- Permitir siempre al SQL Editor / triggers internos (auth.uid() IS NULL) y a los admins
   IF auth.uid() IS NULL
      OR current_user IN ('postgres', 'supabase_admin')
-     OR COALESCE(auth.jwt()->>'email', '') IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com') THEN
+     OR COALESCE(auth.jwt()->>'email', '') IN ('davidamesc2022@gmail.com') THEN
     RETURN NEW;
   END IF;
 
@@ -139,15 +146,15 @@ END $$;
 
 -- Solo administradores pueden crear/editar/eliminar cursos, módulos o lecciones vía API
 CREATE POLICY "courses_admin_write" ON public.courses
-FOR ALL USING (auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com'))
-WITH CHECK (auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com'));
+FOR ALL USING (auth.jwt()->>'email' IN ('davidamesc2022@gmail.com'))
+WITH CHECK (auth.jwt()->>'email' IN ('davidamesc2022@gmail.com'));
 
 CREATE POLICY "modules_admin_write" ON public.modules
-FOR ALL USING (auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com'))
-WITH CHECK (auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com'));
+FOR ALL USING (auth.jwt()->>'email' IN ('davidamesc2022@gmail.com'))
+WITH CHECK (auth.jwt()->>'email' IN ('davidamesc2022@gmail.com'));
 
 CREATE POLICY "lessons_admin_write" ON public.lessons
-FOR ALL USING (auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com'))
-WITH CHECK (auth.jwt()->>'email' IN ('hablemos@davidamesc.com', 'davidamesc2022@gmail.com'));
+FOR ALL USING (auth.jwt()->>'email' IN ('davidamesc2022@gmail.com'))
+WITH CHECK (auth.jwt()->>'email' IN ('davidamesc2022@gmail.com'));
 
 COMMIT;

@@ -15,6 +15,8 @@ import Navbar from "@/components/layout/Navbar";
 import { useCourses } from "@/hooks/useCourses";
 import { useAuth } from "@/hooks/useAuth";
 import { isUserAdmin, getWhatsAppEnrollmentUrl } from "@/data/constants";
+import { supabase } from "@/lib/supabase";
+import { toast } from "sonner";
 import VideoPlayer from "@/components/courses/VideoPlayer";
 
 export default function CoursePlayer() {
@@ -29,6 +31,7 @@ export default function CoursePlayer() {
   const [notes, setNotes] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isClassroomFullscreen, setIsClassroomFullscreen] = useState(false);
+  const [downloadingResourceId, setDownloadingResourceId] = useState<string | null>(null);
   const [comments, setComments] = useState<{ id: string; author: string; text: string; time: string }[]>([]);
   const [newComment, setNewComment] = useState("");
 
@@ -130,6 +133,45 @@ export default function CoursePlayer() {
     } else if (completed.includes(currentLesson.id) && nextLesson) {
       // Si ya estaba completada, simplemente avanzar al terminar el video
       navigate(`/learn/${course.id}/${nextLesson.id}`);
+    }
+  };
+
+  const handleDownloadResource = async (res: any) => {
+    const resourceKey = res.id || res.name;
+    if (res.storagePath) {
+      if (!isEnrolled) {
+        toast.error("Estos archivos descargables son exclusivos para alumnos inscritos.");
+        return;
+      }
+      setDownloadingResourceId(resourceKey);
+      try {
+        const { data, error } = await supabase.storage
+          .from("course-resources")
+          .createSignedUrl(res.storagePath, 60, { download: res.name || true });
+
+        if (error || !data?.signedUrl) {
+          throw error || new Error("No se pudo generar el enlace temporal.");
+        }
+
+        const link = document.createElement("a");
+        link.href = data.signedUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.download = res.name || "";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (err) {
+        console.error("Error al descargar recurso privado:", err);
+        toast.error("No se pudo generar el enlace de descarga. Verifica tu inscripción.");
+      } finally {
+        setDownloadingResourceId(null);
+      }
+      return;
+    }
+
+    if (res.url && res.url !== "#") {
+      window.open(res.url, "_blank", "noopener,noreferrer");
     }
   };
 
@@ -435,28 +477,37 @@ export default function CoursePlayer() {
               </div>
             </TabsContent>
             <TabsContent value="recursos">
-              {!hasLessonAccess ? (
+              {!isEnrolled ? (
                 <div className="p-8 text-center bg-card rounded-xl border border-amber-500/20 shadow-sm">
                   <Lock className="h-8 w-8 text-amber-500/70 mx-auto mb-2" />
-                  <h3 className="font-semibold text-base mb-1">Recursos y Plantillas Protegidos</h3>
+                  <h3 className="font-semibold text-base mb-1">Recursos y Archivos Protegidos</h3>
                   <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                    La descarga de archivos de trabajo, prompts y recursos complementarios está disponible únicamente para alumnos matriculados.
+                    La descarga de los kits y archivos de trabajo (.zip) está disponible únicamente para alumnos inscritos en este curso.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {currentLesson.resources && currentLesson.resources.length > 0 ? (
-                    currentLesson.resources.map((res: any) => (
-                      <div key={res.id || res.name} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-primary" />
-                          <span className="text-sm font-medium">{res.name}</span>
+                    currentLesson.resources.map((res: any) => {
+                      const resourceKey = res.id || res.name;
+                      const isDownloading = downloadingResourceId === resourceKey;
+                      return (
+                        <div key={resourceKey} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <FileText className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-medium">{res.name}</span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isDownloading}
+                            onClick={() => handleDownloadResource(res)}
+                          >
+                            {isDownloading ? "Generando enlace..." : "Descargar"}
+                          </Button>
                         </div>
-                        <a href={res.url} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline">Descargar</Button>
-                        </a>
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
                     <div className="text-center py-6 text-muted-foreground text-sm">
                       No hay recursos adicionales para esta lección.
