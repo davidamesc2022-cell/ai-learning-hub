@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { 
   ShieldCheck, Users, BookOpen, GraduationCap, Download, Search, UserPlus, 
   Trash2, ExternalLink, CheckCircle2, AlertCircle, RefreshCw, MessageSquare, 
-  Copy, Check, FileSpreadsheet, Sparkles, Filter, ChevronRight
+  Copy, Check, FileSpreadsheet, Sparkles, Filter, ChevronRight, HelpCircle, Scale
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,36 @@ import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/hooks/useAuth";
 import { useCourses } from "@/hooks/useCourses";
 import { isUserAdmin } from "@/data/constants";
-import { supabase, publicSupabase } from "@/lib/supabase";
+import { supabase, getStatelessAuthSupabase } from "@/lib/supabase";
 import { toast } from "sonner";
+
+interface ForumThreadAdminRow {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  repliesCount: number;
+  solved: boolean;
+  createdAt: string;
+  authorName: string;
+}
+
+interface ReclamacionRow {
+  id: string;
+  codigo: string;
+  createdAt: string;
+  consumidorNombre: string;
+  documentoTipo: string;
+  documentoNumero: string;
+  telefono: string;
+  correo: string;
+  servicio: string;
+  monto: number | null;
+  tipoReclamo: string;
+  detalle: string;
+  pedido: string;
+  estado: "PENDIENTE" | "EN_PROCESO" | "ATENDIDO";
+}
 
 interface StudentProfile {
   id: string;
@@ -50,6 +78,9 @@ export default function Admin() {
 
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [enrollments, setEnrollments] = useState<EnrollmentRow[]>([]);
+  const [forumQuestions, setForumQuestions] = useState<ForumThreadAdminRow[]>([]);
+  const [reclamaciones, setReclamaciones] = useState<ReclamacionRow[]>([]);
+  const [forumFilter, setForumFilter] = useState<"pendientes" | "todas">("pendientes");
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
@@ -66,12 +97,14 @@ export default function Admin() {
 
   const isAdmin = isUserAdmin(user?.email);
 
-  // Cargar estudiantes e inscripciones desde Supabase
+  // Cargar estudiantes, inscripciones, preguntas del foro y reclamaciones desde Supabase
   const loadAdminData = async () => {
     setIsLoadingData(true);
     try {
+      const adminClient = getStatelessAuthSupabase();
+
       // 1. Obtener perfiles
-      const { data: profilesData, error: profilesError } = await publicSupabase
+      const { data: profilesData, error: profilesError } = await adminClient
         .from('profiles')
         .select('*');
 
@@ -80,12 +113,35 @@ export default function Admin() {
       }
 
       // 2. Obtener inscripciones
-      const { data: enrollmentsData, error: enrollmentsError } = await publicSupabase
+      const { data: enrollmentsData, error: enrollmentsError } = await adminClient
         .from('enrolled_courses')
         .select('*');
 
       if (enrollmentsError) {
         console.error("Error al cargar inscripciones:", enrollmentsError);
+      }
+
+      // 3. Obtener preguntas del foro
+      const { data: threadsData, error: threadsError } = await adminClient
+        .from('forum_threads')
+        .select('id, title, content, category, replies_count, solved, created_at, user_id')
+        .order('solved', { ascending: true })
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (threadsError) {
+        console.error("Error al cargar preguntas del foro:", threadsError);
+      }
+
+      // 4. Obtener hojas del Libro de Reclamaciones
+      const { data: claimsData, error: claimsError } = await adminClient
+        .from('reclamaciones')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (claimsError) {
+        console.error("Error al cargar reclamaciones:", claimsError);
       }
 
       const rawProfiles = profilesData || [];
@@ -94,6 +150,40 @@ export default function Admin() {
       // Mapear inscripciones con nombres y cursos
       const coursesMap = new Map((courses || []).map(c => [c.id, c]));
       const profilesMap = new Map(rawProfiles.map(p => [p.id, p]));
+
+      const mappedThreads: ForumThreadAdminRow[] = (threadsData || []).map((t: any) => {
+        const author = profilesMap.get(t.user_id);
+        return {
+          id: t.id,
+          title: t.title,
+          content: t.content,
+          category: t.category,
+          repliesCount: t.replies_count || 0,
+          solved: Boolean(t.solved),
+          createdAt: t.created_at,
+          authorName: author?.name || "Estudiante",
+        };
+      });
+
+      const mappedClaims: ReclamacionRow[] = (claimsData || []).map((r: any) => ({
+        id: r.id,
+        codigo: r.codigo,
+        createdAt: r.created_at,
+        consumidorNombre: r.consumidor_nombre,
+        documentoTipo: r.documento_tipo,
+        documentoNumero: r.documento_numero,
+        telefono: r.telefono,
+        correo: r.correo,
+        servicio: r.servicio,
+        monto: r.monto !== null && r.monto !== undefined ? Number(r.monto) : null,
+        tipoReclamo: r.tipo_reclamo,
+        detalle: r.detalle,
+        pedido: r.pedido,
+        estado: r.estado || "PENDIENTE",
+      }));
+
+      setForumQuestions(mappedThreads);
+      setReclamaciones(mappedClaims);
 
       const mappedEnrollments: EnrollmentRow[] = rawEnrollments.map((enr: any) => {
         const student = profilesMap.get(enr.user_id);
@@ -216,6 +306,60 @@ export default function Admin() {
       toast.error("Error al revocar la matrícula");
     }
   };
+
+  // Acción: Marcar pregunta del foro como resuelta
+  const handleMarkThreadSolved = async (threadId: string) => {
+    try {
+      const adminClient = getStatelessAuthSupabase();
+      const { error } = await adminClient
+        .from('forum_threads')
+        .update({ solved: true })
+        .eq('id', threadId);
+
+      if (error) throw error;
+      setForumQuestions(prev => prev.map(q => q.id === threadId ? { ...q, solved: true } : q));
+      toast.success("Pregunta marcada como resuelta");
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo actualizar la pregunta");
+    }
+  };
+
+  // Acción: Actualizar estado de hoja del Libro de Reclamaciones
+  const handleUpdateReclamacionEstado = async (id: string, estado: "PENDIENTE" | "EN_PROCESO" | "ATENDIDO") => {
+    try {
+      const adminClient = getStatelessAuthSupabase();
+      const { error } = await adminClient
+        .from('reclamaciones')
+        .update({
+          estado,
+          respondido_at: estado === "ATENDIDO" ? new Date().toISOString() : null,
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+      setReclamaciones(prev => prev.map(r => r.id === id ? { ...r, estado } : r));
+      toast.success(`Reclamación actualizada a ${estado}`);
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo actualizar el estado del reclamo");
+    }
+  };
+
+  const pendingQuestionsCount = useMemo(
+    () => forumQuestions.filter(q => !q.solved).length,
+    [forumQuestions]
+  );
+
+  const pendingClaimsCount = useMemo(
+    () => reclamaciones.filter(r => r.estado !== "ATENDIDO").length,
+    [reclamaciones]
+  );
+
+  const displayedQuestions = useMemo(
+    () => forumFilter === "pendientes" ? forumQuestions.filter(q => !q.solved) : forumQuestions,
+    [forumQuestions, forumFilter]
+  );
 
   // Acción: Exportar a Excel (CSV con formato UTF-8 BOM)
   const handleExportCSV = () => {
@@ -436,12 +580,28 @@ export default function Admin() {
 
         {/* Pestañas Principales */}
         <Tabs defaultValue="students" className="space-y-6">
-          <TabsList className="bg-muted/50 p-1">
+          <TabsList className="bg-muted/50 p-1 flex-wrap h-auto gap-1">
             <TabsTrigger value="students" className="gap-2">
               <Users className="h-4 w-4" /> Alumnos y Matrícula Manual
             </TabsTrigger>
             <TabsTrigger value="enrollments" className="gap-2">
               <FileSpreadsheet className="h-4 w-4" /> Registro de Inscritos
+            </TabsTrigger>
+            <TabsTrigger value="questions" className="gap-2">
+              <HelpCircle className="h-4 w-4" /> Preguntas del Foro
+              {pendingQuestionsCount > 0 && (
+                <Badge className="ml-1 bg-amber-500 text-slate-950 border-0 text-[10px] px-1.5 py-0 font-bold">
+                  {pendingQuestionsCount}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="claims" className="gap-2">
+              <Scale className="h-4 w-4" /> Reclamaciones
+              {pendingClaimsCount > 0 && (
+                <Badge className="ml-1 bg-destructive text-destructive-foreground border-0 text-[10px] px-1.5 py-0 font-bold">
+                  {pendingClaimsCount}
+                </Badge>
+              )}
             </TabsTrigger>
             <TabsTrigger value="catalog" className="gap-2">
               <BookOpen className="h-4 w-4" /> Catálogo de Cursos ({courses.length})
@@ -688,6 +848,167 @@ export default function Admin() {
                 </table>
               </div>
             </div>
+          </TabsContent>
+
+          {/* TAB: PREGUNTAS DEL FORO */}
+          <TabsContent value="questions" className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-base">Bandeja de Preguntas del Foro</h3>
+                <p className="text-xs text-muted-foreground">
+                  Revisa y responde las consultas por pilar dentro del plazo de 2 días hábiles.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant={forumFilter === "pendientes" ? "default" : "outline"}
+                  onClick={() => setForumFilter("pendientes")}
+                >
+                  Pendientes ({pendingQuestionsCount})
+                </Button>
+                <Button
+                  size="sm"
+                  variant={forumFilter === "todas" ? "default" : "outline"}
+                  onClick={() => setForumFilter("todas")}
+                >
+                  Todas ({forumQuestions.length})
+                </Button>
+              </div>
+            </div>
+
+            {displayedQuestions.length === 0 ? (
+              <Card className="border-dashed border-border">
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  {forumFilter === "pendientes"
+                    ? "¡Al día! No tienes preguntas pendientes por resolver."
+                    : "Aún no hay preguntas registradas en el foro."}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {displayedQuestions.map(q => (
+                  <Card key={q.id} className="border-border bg-card">
+                    <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge variant="outline" className="text-[10px]">{q.category}</Badge>
+                          {q.solved ? (
+                            <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-[10px]">
+                              RESUELTO
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-amber-500/15 text-amber-500 border-amber-500/30 text-[10px]">
+                              PENDIENTE
+                            </Badge>
+                          )}
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(q.createdAt).toLocaleDateString("es-PE")} · {q.authorName} · {q.repliesCount} respuestas
+                          </span>
+                        </div>
+                        <p className="font-semibold text-sm text-foreground">{q.title}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-2">{q.content}</p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link to={`/community/thread/${q.id}`}>
+                          <Button size="sm" variant="default" className="gap-1.5 text-xs">
+                            <ExternalLink className="h-3.5 w-3.5" /> Abrir y Responder
+                          </Button>
+                        </Link>
+                        {!q.solved && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-1.5 text-xs"
+                            onClick={() => handleMarkThreadSolved(q.id)}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Marcar Resuelto
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* TAB: LIBRO DE RECLAMACIONES */}
+          <TabsContent value="claims" className="space-y-4">
+            <div>
+              <h3 className="font-bold text-base">Libro de Reclamaciones Virtual (INDECOPI)</h3>
+              <p className="text-xs text-muted-foreground">
+                Plazo legal máximo de respuesta: 15 días hábiles improrrogables. Solo visible para el administrador.
+              </p>
+            </div>
+
+            {reclamaciones.length === 0 ? (
+              <Card className="border-dashed border-border">
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  No hay hojas de reclamación registradas hasta el momento.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {reclamaciones.map(r => (
+                  <Card key={r.id} className="border-border bg-card">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-sm text-primary">{r.codigo}</span>
+                          <Badge variant="outline" className="text-[10px]">{r.tipoReclamo}</Badge>
+                          <Badge
+                            className={`text-[10px] border-0 ${
+                              r.estado === "ATENDIDO"
+                                ? "bg-emerald-500/20 text-emerald-500"
+                                : r.estado === "EN_PROCESO"
+                                  ? "bg-amber-500/20 text-amber-500"
+                                  : "bg-destructive/20 text-destructive"
+                            }`}
+                          >
+                            {r.estado}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(r.createdAt).toLocaleString("es-PE")}
+                          </span>
+                        </div>
+
+                        <Select
+                          value={r.estado}
+                          onValueChange={(val) =>
+                            handleUpdateReclamacionEstado(r.id, val as "PENDIENTE" | "EN_PROCESO" | "ATENDIDO")
+                          }
+                        >
+                          <SelectTrigger className="w-40 h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="PENDIENTE">PENDIENTE</SelectItem>
+                            <SelectItem value="EN_PROCESO">EN_PROCESO</SelectItem>
+                            <SelectItem value="ATENDIDO">ATENDIDO</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid sm:grid-cols-2 gap-2 text-xs">
+                        <p><strong>Consumidor:</strong> {r.consumidorNombre} ({r.documentoTipo} {r.documentoNumero})</p>
+                        <p><strong>Contacto:</strong> {r.correo} · {r.telefono}</p>
+                        <p className="sm:col-span-2">
+                          <strong>Servicio:</strong> {r.servicio} {r.monto !== null ? `(S/ ${r.monto})` : ""}
+                        </p>
+                        <p className="sm:col-span-2 text-muted-foreground">
+                          <strong className="text-foreground">Detalle:</strong> {r.detalle}
+                        </p>
+                        <p className="sm:col-span-2 text-muted-foreground">
+                          <strong className="text-foreground">Pedido:</strong> {r.pedido}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           {/* TAB 3: CATÁLOGO DE CURSOS */}
