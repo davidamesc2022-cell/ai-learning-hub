@@ -167,7 +167,8 @@ export default function CourseDetail() {
                   {safeModules.length > 0 ? (
                     <Accordion type="multiple" defaultValue={["m1"]} className="space-y-3">
                       {safeModules.map((mod) => {
-                        const hasOnlyPaidLessons = (mod.lessons || []).length > 0 && (mod.lessons || []).every((l: any) => !l.isFree);
+                        const hasFreeLesson = (mod.lessons || []).some((l: any) => Boolean(l.isFree));
+                        const hasOnlyPaidLessons = (mod.lessons || []).length > 0 && !hasFreeLesson;
                         const isLockedForUser = hasOnlyPaidLessons && !isAdmin && (!user || !isEnrolledIn(course.id));
                         return (
                         <AccordionItem key={mod.id} value={mod.id} className="border border-border rounded-lg px-4">
@@ -176,11 +177,11 @@ export default function CourseDetail() {
                               <span>{mod.title}</span>
                               {isLockedForUser ? (
                                 <Lock className="h-3.5 w-3.5 text-amber-500/80 shrink-0" />
-                              ) : (
+                              ) : hasFreeLesson ? (
                                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20 shrink-0">
-                                  Gratis
+                                  Muestra gratis
                                 </Badge>
-                              )}
+                              ) : null}
                             </div>
                           </AccordionTrigger>
                           <AccordionContent>
