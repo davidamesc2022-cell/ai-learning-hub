@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Trophy, Clock, Star, Flame, ArrowRight, CheckCircle, Loader2 } from "lucide-react";
+import { BookOpen, Trophy, Clock, Star, Flame, ArrowRight, CheckCircle, Loader2, Award, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -11,12 +11,17 @@ import CertificateGenerator from "@/components/courses/CertificateGenerator";
 import type { Course } from "@/lib/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useCourses } from "@/hooks/useCourses";
+import { WHATSAPP_ENROLLMENT_NUMBER } from "@/data/constants";
 
 export default function Dashboard() {
   const { user, isLoading: authLoading } = useAuth();
   const { courses, isLoading: coursesLoading } = useCourses();
 
-  const [selectedCert, setSelectedCert] = useState<Course | null>(null);
+  const [selectedCert, setSelectedCert] = useState<{
+    course: Course;
+    code: string;
+    issuedAt?: string;
+  } | null>(null);
 
   if (authLoading || coursesLoading) {
     return (
@@ -155,8 +160,34 @@ export default function Dashboard() {
                       <div key={c.id} className="bg-card rounded-xl border border-border p-5 card-hover relative">
                         <Badge className="absolute top-3 right-3 bg-success/10 text-success border-success/30">COMPLETADO</Badge>
                         <div className="text-2xl mb-3">{c.category === "marketing" ? "📊" : "🤖"}</div>
-                        <h3 className="font-semibold text-sm mb-2">{c.title}</h3>
-                        <Button size="sm" variant="outline" onClick={() => setSelectedCert(c)}>Ver Certificado</Button>
+                        <h3 className="font-semibold text-sm mb-3">{c.title}</h3>
+                        {enrolled.certificatePaid && enrolled.certificateCode ? (
+                          <Button
+                            size="sm"
+                            className="gradient-hero text-primary-foreground border-0 gap-1.5"
+                            onClick={() =>
+                              setSelectedCert({
+                                course: c,
+                                code: enrolled.certificateCode!,
+                                issuedAt: enrolled.certificateIssuedAt,
+                              })
+                            }
+                          >
+                            <Award className="h-3.5 w-3.5" /> Descargar Certificado PDF
+                          </Button>
+                        ) : (
+                          <a
+                            href={`https://wa.me/${WHATSAPP_ENROLLMENT_NUMBER}?text=${encodeURIComponent(
+                              `Hola David Ames, completé el curso "${c.title}" y deseo solicitar mi certificado opcional de S/ 10. Mi correo registrado es: ${user.email}`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Button size="sm" variant="outline" className="gap-1.5">
+                              <MessageCircle className="h-3.5 w-3.5" /> Solicitar Certificado (S/ 10)
+                            </Button>
+                          </a>
+                        )}
                       </div>
                     );
                   })}
@@ -221,8 +252,10 @@ export default function Dashboard() {
           {selectedCert && (
             <CertificateGenerator
               studentName={user.name}
-              courseName={selectedCert.title}
-              issueDate={new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
+              courseName={selectedCert.course.title}
+              certificateCode={selectedCert.code}
+              duration={selectedCert.course.duration}
+              issueDate={new Date(selectedCert.issuedAt || Date.now()).toLocaleDateString('es-PE', { year: 'numeric', month: 'long', day: 'numeric' })}
             />
           )}
         </DialogContent>

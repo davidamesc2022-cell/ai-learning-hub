@@ -84,6 +84,9 @@ export interface EnrolledCourse {
   completed: boolean;
   enrolledAt?: string;
   expiresAt?: string;
+  certificatePaid?: boolean;
+  certificateCode?: string;
+  certificateIssuedAt?: string;
 }
 
 // ── Usuario ──────────────────────────────────────────────────

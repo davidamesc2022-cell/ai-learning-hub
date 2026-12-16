@@ -3,8 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { 
   ShieldCheck, Users, BookOpen, GraduationCap, Download, Search, UserPlus, 
   Trash2, ExternalLink, CheckCircle2, AlertCircle, RefreshCw, MessageSquare, 
-  Copy, Check, FileSpreadsheet, Sparkles, Filter, ChevronRight, HelpCircle, Scale
+  Copy, Check, FileSpreadsheet, Sparkles, Filter, ChevronRight, HelpCircle, Scale, Award
 } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import CertificateGenerator from "@/components/courses/CertificateGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +71,8 @@ interface EnrollmentRow {
   studentEmail: string;
   courseTitle: string;
   coursePrice: number;
+  certificatePaid: boolean;
+  certificateCode?: string;
 }
 
 export default function Admin() {
@@ -81,6 +85,8 @@ export default function Admin() {
   const [forumQuestions, setForumQuestions] = useState<ForumThreadAdminRow[]>([]);
   const [reclamaciones, setReclamaciones] = useState<ReclamacionRow[]>([]);
   const [forumFilter, setForumFilter] = useState<"pendientes" | "todas">("pendientes");
+  const [showCertPreview, setShowCertPreview] = useState(false);
+  const [enablingCertId, setEnablingCertId] = useState<string | null>(null);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
@@ -199,6 +205,8 @@ export default function Admin() {
           studentEmail: student?.email || "Sin correo",
           courseTitle: course?.title || "Curso #" + enr.course_id.slice(0, 8),
           coursePrice: course?.price || 0,
+          certificatePaid: Boolean(enr.certificate_paid),
+          certificateCode: enr.certificate_code || undefined,
         };
       });
 
@@ -304,6 +312,32 @@ export default function Admin() {
     } catch (err: any) {
       console.error(err);
       toast.error("Error al revocar la matrícula");
+    }
+  };
+
+  // Acción: Habilitar Certificado Opcional (S/ 10) tras confirmar pago
+  const handleEnableCertificate = async (enrollmentId: string, studentName: string) => {
+    setEnablingCertId(enrollmentId);
+    try {
+      const adminClient = getStatelessAuthSupabase();
+      const { data, error } = await adminClient.rpc("habilitar_certificado", {
+        p_enrollment_id: enrollmentId,
+      });
+      if (error) throw error;
+      const code = typeof data === "string" ? data : "CERT-ACTIVO";
+      setEnrollments(prev =>
+        prev.map(e =>
+          e.id === enrollmentId
+            ? { ...e, certificatePaid: true, certificateCode: code }
+            : e
+        )
+      );
+      toast.success(`Certificado ${code} habilitado para ${studentName}`);
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "No se pudo habilitar el certificado (¿ejecutaste paso7_certificado_opcional.sql?)");
+    } finally {
+      setEnablingCertId(null);
     }
   };
 
@@ -781,14 +815,19 @@ export default function Admin() {
 
           {/* TAB 2: REGISTRO DE INSCRITOS Y EXCEL */}
           <TabsContent value="enrollments" className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h3 className="font-bold text-base">Historial Completo de Matrículas</h3>
                 <p className="text-xs text-muted-foreground">Cada fila representa a un estudiante con acceso a un curso.</p>
               </div>
-              <Button size="sm" onClick={handleExportCSV} className="gap-2">
-                <Download className="h-4 w-4" /> Descargar CSV para Excel
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => setShowCertPreview(true)} className="gap-2">
+                  <Award className="h-4 w-4 text-amber-500" /> Simular Certificado PDF
+                </Button>
+                <Button size="sm" onClick={handleExportCSV} className="gap-2">
+                  <Download className="h-4 w-4" /> Descargar CSV para Excel
+                </Button>
+              </div>
             </div>
 
             <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -832,14 +871,32 @@ export default function Admin() {
                             {new Date(enr.enrolledAt).toLocaleDateString()}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-destructive hover:bg-destructive/10 text-xs gap-1"
-                              onClick={() => handleRevokeEnrollment(enr.userId, enr.courseId, enr.studentName)}
-                            >
-                              <Trash2 className="h-3 w-3" /> Revocar
-                            </Button>
+                            <div className="flex items-center justify-end gap-2">
+                              {enr.certificatePaid ? (
+                                <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-[10px] font-mono">
+                                  ✓ {enr.certificateCode || "CERTIFICADO"}
+                                </Badge>
+                              ) : (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={enablingCertId === enr.id}
+                                  className="text-xs gap-1"
+                                  onClick={() => handleEnableCertificate(enr.id, enr.studentName)}
+                                >
+                                  <Award className="h-3 w-3 text-amber-500" />
+                                  {enablingCertId === enr.id ? "Activando..." : "Habilitar Cert. (S/ 10)"}
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-destructive hover:bg-destructive/10 text-xs gap-1"
+                                onClick={() => handleRevokeEnrollment(enr.userId, enr.courseId, enr.studentName)}
+                              >
+                                <Trash2 className="h-3 w-3" /> Revocar
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -1133,6 +1190,19 @@ export default function Admin() {
       </main>
 
       <Footer />
+
+      {/* Modal de simulación de certificado para el administrador */}
+      <Dialog open={showCertPreview} onOpenChange={setShowCertPreview}>
+        <DialogContent className="max-w-4xl p-0 border-none bg-transparent shadow-none">
+          <CertificateGenerator
+            studentName="Nombre del Estudiante (Simulación)"
+            courseName="Claude Laboratorio: 31 Casos Prácticos de Negocio"
+            certificateCode="CERT-2026-MUESTRA"
+            duration="16 horas"
+            issueDate={new Date().toLocaleDateString("es-PE", { year: "numeric", month: "long", day: "numeric" })}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

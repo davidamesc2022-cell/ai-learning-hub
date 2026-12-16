@@ -3,17 +3,37 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { Download, Loader2, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PROVIDER_INFO } from "@/data/constants";
 
 interface CertificateGeneratorProps {
     studentName: string;
     courseName: string;
     issueDate: string;
+    certificateCode?: string;
+    duration?: string;
 }
+
+// Espacio preparado para co-certificación institucional (ej. CIP Junín) cuando se cuente con logo PNG y firmante autorizado
+const CO_CERTIFIER: {
+    enabled: boolean;
+    institutionName: string;
+    logoUrl: string;
+    signerName: string;
+    signerTitle: string;
+} = {
+    enabled: false,
+    institutionName: "",
+    logoUrl: "",
+    signerName: "",
+    signerTitle: "",
+};
 
 export default function CertificateGenerator({
     studentName,
     courseName,
-    issueDate
+    issueDate,
+    certificateCode = "MUESTRA-00000",
+    duration,
 }: CertificateGeneratorProps) {
     const certificateRef = useRef<HTMLDivElement>(null);
     const [isGenerating, setIsGenerating] = useState(false);
@@ -23,22 +43,19 @@ export default function CertificateGenerator({
 
         setIsGenerating(true);
         try {
-            // Configuramos html2canvas para que capture bien aunque esté escalado
             const canvas = await html2canvas(certificateRef.current, {
-                scale: 3, // Alta calidad
+                scale: 3,
                 useCORS: true,
                 backgroundColor: "#ffffff",
             });
 
             const imgData = canvas.toDataURL("image/jpeg", 1.0);
-
-            // Formato apaisado (landscape) A4
             const pdf = new jsPDF("l", "mm", "a4");
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
 
             pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
-            pdf.save(`Certificado_${courseName.replace(/\s+/g, "_")}.pdf`);
+            pdf.save(`Certificado_${certificateCode}_${courseName.replace(/\s+/g, "_")}.pdf`);
         } catch (error) {
             console.error("Error generating certificate:", error);
         } finally {
@@ -60,63 +77,111 @@ export default function CertificateGenerator({
                 )}
             </Button>
 
-            {/* Contenedor del certificado visible pero escalado para que quepa en pantalla */}
             <div className="w-full overflow-hidden flex justify-center bg-muted/30 p-4 rounded-xl border border-border">
-                {/* Usamos un contenedor con zoom para previsualizarlo sin ocupar toda la pantalla */}
                 <div
                     className="relative origin-top transform scale-50 sm:scale-75 md:scale-100 shadow-2xl"
                     style={{ width: "800px", height: "600px", flexShrink: 0 }}
                 >
-                    {/* Este div es el que realmente capturamos */}
                     <div
                         ref={certificateRef}
-                        className="absolute inset-0 bg-background text-foreground flex flex-col items-center justify-center p-16 border-[12px] border-double border-primary/20 round-xl"
-                        style={{
-                            backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%239C92AC\' fill-opacity=\'0.05\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")',
-                        }}
+                        className="absolute inset-0 bg-white text-slate-900 flex flex-col items-center justify-center p-14 border-[12px] border-double border-blue-900/30"
                     >
-                        {/* Logo de la academia */}
-                        <div className="absolute top-12 flex flex-col items-center">
-                            <div className="h-16 w-16 bg-primary text-primary-foreground flex items-center justify-center text-3xl font-black rounded-2xl mb-2 shadow-lg">
-                                DA
+                        {/* Cabecera institucional */}
+                        <div className="absolute top-10 flex items-center gap-6">
+                            <div className="flex flex-col items-center">
+                                <div className="h-14 w-14 bg-blue-700 text-white flex items-center justify-center text-2xl font-black rounded-2xl mb-1.5 shadow-md">
+                                    DA
+                                </div>
+                                <h2 className="text-base font-extrabold uppercase tracking-widest text-blue-900">
+                                    {PROVIDER_INFO.commercialName}
+                                </h2>
+                                <p className="text-[11px] text-slate-500 font-medium">
+                                    {PROVIDER_INFO.businessName} · RUC {PROVIDER_INFO.ruc}
+                                </p>
                             </div>
-                            <h2 className="text-xl font-bold uppercase tracking-widest text-primary/80">David Ames Academy</h2>
+
+                            {CO_CERTIFIER.enabled && CO_CERTIFIER.logoUrl && (
+                                <div className="flex flex-col items-center border-l border-slate-200 pl-6">
+                                    <img
+                                        src={CO_CERTIFIER.logoUrl}
+                                        alt={CO_CERTIFIER.institutionName}
+                                        className="h-14 object-contain mb-1.5"
+                                    />
+                                    <p className="text-[11px] font-bold text-slate-700">
+                                        {CO_CERTIFIER.institutionName}
+                                    </p>
+                                </div>
+                            )}
                         </div>
 
-                        {/* Cintas decorativas */}
-                        <div className="absolute top-0 left-0 w-32 h-32 border-t-[12px] border-l-[12px] border-primary/40 rounded-tl-3xl"></div>
-                        <div className="absolute bottom-0 right-0 w-32 h-32 border-b-[12px] border-r-[12px] border-primary/40 rounded-br-3xl"></div>
+                        {/* Esquinas decorativas */}
+                        <div className="absolute top-0 left-0 w-28 h-28 border-t-[10px] border-l-[10px] border-blue-700/40 rounded-tl-2xl" />
+                        <div className="absolute bottom-0 right-0 w-28 h-28 border-b-[10px] border-r-[10px] border-blue-700/40 rounded-br-2xl" />
 
-                        <p className="text-xl italic text-muted-foreground mt-16 mb-6">CERTIFICADO DE FINALIZACIÓN</p>
-                        <p className="text-sm uppercase tracking-widest text-muted-foreground mb-2">Otorgado a</p>
+                        <p className="text-lg italic tracking-wider text-slate-500 mt-20 mb-3">
+                            CERTIFICADO DE FINALIZACIÓN
+                        </p>
+                        <p className="text-xs uppercase tracking-widest text-slate-500 mb-2">
+                            Otorgado a
+                        </p>
 
-                        <h1 className="text-5xl font-extrabold mb-8 text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60 border-b-2 border-primary/20 pb-4 px-12 text-center w-full">
+                        <h1 className="text-4xl font-extrabold mb-5 text-blue-900 border-b-2 border-blue-700/20 pb-3 px-10 text-center w-full">
                             {studentName}
                         </h1>
 
-                        <p className="text-lg text-muted-foreground max-w-lg text-center leading-relaxed">
-                            Por haber completado satisfactoriamente todos los requisitos y módulos del curso estructurado:
+                        <p className="text-base text-slate-600 max-w-lg text-center leading-relaxed">
+                            Por haber completado satisfactoriamente todos los módulos y requisitos del curso:
                         </p>
 
-                        <h2 className="text-2xl font-bold my-6 text-center max-w-xl">
+                        <h2 className="text-2xl font-bold mt-4 mb-2 text-center max-w-xl text-slate-900">
                             {courseName}
                         </h2>
+                        {duration && (
+                            <p className="text-xs text-slate-500 font-medium">
+                                Duración académica: {duration}
+                            </p>
+                        )}
 
-                        <div className="absolute bottom-16 w-full px-24 flex justify-between items-end">
+                        {/* Pie con firmas y código verificable */}
+                        <div className="absolute bottom-12 w-full px-16 flex justify-between items-end">
                             <div className="text-center">
-                                <p className="text-sm font-medium border-b border-muted-foreground/30 pb-1 w-32 mx-auto">{issueDate}</p>
-                                <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wider">Fecha de Emisión</p>
+                                <p className="text-sm font-semibold border-b border-slate-400 pb-1 w-36 mx-auto text-slate-800">
+                                    {issueDate}
+                                </p>
+                                <p className="text-[10px] text-slate-500 mt-1.5 uppercase tracking-wider">
+                                    Fecha de Emisión
+                                </p>
                             </div>
 
                             <div className="text-center flex flex-col items-center">
-                                <Award className="h-12 w-12 text-warning mb-2" />
-                                <p className="text-[10px] text-muted-foreground font-mono">ID: {Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+                                <Award className="h-10 w-10 text-amber-500 mb-1" />
+                                <p className="text-[10px] text-slate-700 font-mono font-bold">
+                                    CÓDIGO: {certificateCode}
+                                </p>
+                                <p className="text-[9px] text-slate-500">
+                                    Verificar en academia.davidamesc.com/verificar
+                                </p>
                             </div>
 
                             <div className="text-center">
-                                <p className="text-sm font-medium italic border-b border-muted-foreground/30 pb-1 w-32 mx-auto" style={{ fontFamily: "cursive" }}>David Ames</p>
-                                <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wider">Director</p>
+                                <p className="text-sm font-semibold italic border-b border-slate-400 pb-1 w-40 mx-auto text-slate-800" style={{ fontFamily: "cursive" }}>
+                                    David Ames
+                                </p>
+                                <p className="text-[10px] text-slate-500 mt-1.5 uppercase tracking-wider">
+                                    Director · {PROVIDER_INFO.commercialName}
+                                </p>
                             </div>
+
+                            {CO_CERTIFIER.enabled && CO_CERTIFIER.signerName && (
+                                <div className="text-center">
+                                    <p className="text-sm font-semibold border-b border-slate-400 pb-1 w-40 mx-auto text-slate-800">
+                                        {CO_CERTIFIER.signerName}
+                                    </p>
+                                    <p className="text-[10px] text-slate-500 mt-1.5 uppercase tracking-wider">
+                                        {CO_CERTIFIER.signerTitle}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

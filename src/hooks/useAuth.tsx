@@ -78,6 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 lastLesson: e.last_lesson_id || undefined,
                 enrolledAt: e.enrolled_at || undefined,
                 expiresAt: e.expires_at || undefined,
+                certificatePaid: Boolean(e.certificate_paid),
+                certificateCode: e.certificate_code || undefined,
+                certificateIssuedAt: e.certificate_issued_at || undefined,
             })) : [];
 
             // Transformamos el registro Profile a la estructura Type User
