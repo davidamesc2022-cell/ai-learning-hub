@@ -1,6 +1,7 @@
+import { Link } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import { NO_REFUND_POLICY_TEXT } from "@/data/constants";
+import { NO_REFUND_POLICY_TEXT, PROVIDER_INFO } from "@/data/constants";
 
 export default function Terms() {
   return (
@@ -14,8 +15,9 @@ export default function Terms() {
           
           <h2 className="text-2xl font-bold text-foreground mt-8">1. Aceptación de los Términos</h2>
           <p>
-            Al acceder y utilizar la plataforma de enseñanza "David Ames Academy" (en adelante, la "Plataforma"), 
-            usted acepta estar sujeto a estos Términos y Condiciones. Si no está de acuerdo con alguna parte de estos términos, 
+            Al acceder y utilizar la plataforma educativa <strong>{PROVIDER_INFO.commercialName}</strong>, operada por{" "}
+            <strong>{PROVIDER_INFO.businessName}</strong> (RUC {PROVIDER_INFO.ruc}, domicilio legal en {PROVIDER_INFO.address}),
+            usted acepta estar sujeto a estos Términos y Condiciones. Si no está de acuerdo con alguna parte de estos términos,
             no podrá acceder a nuestros servicios.
           </p>
 
@@ -57,7 +59,10 @@ export default function Terms() {
           </p>
 
           <p className="mt-8">
-            Si tiene alguna pregunta sobre estos Términos, comuníquese a nuestro soporte.
+            Si tiene alguna pregunta sobre estos Términos, comuníquese a nuestro soporte o presente una hoja en nuestro{" "}
+            <Link to="/libro-de-reclamaciones" className="text-primary underline font-medium">
+              Libro de Reclamaciones Virtual
+            </Link>.
           </p>
         </div>
       </div>

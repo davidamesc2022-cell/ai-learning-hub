@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, MessageCircle, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { useCartStore } from "@/store/useCartStore";
@@ -11,6 +13,7 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { cartCourse } = useCartStore();
   const { user } = useAuth();
+  const [acceptedNoRefund, setAcceptedNoRefund] = useState(false);
 
   if (!cartCourse) {
     navigate("/cart");
@@ -43,27 +46,38 @@ export default function Checkout() {
                 </p>
               </div>
 
-              <div className="flex gap-3 items-start p-4 bg-amber-500/10 rounded-lg border border-amber-500/30">
-                <ShieldAlert className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
+              <label className="flex items-start gap-2.5 p-4 bg-amber-500/10 rounded-lg border border-amber-500/30 cursor-pointer">
+                <Checkbox
+                  checked={acceptedNoRefund}
+                  onCheckedChange={(v) => setAcceptedNoRefund(Boolean(v))}
+                  className="mt-0.5"
+                />
                 <div>
-                  <p className="text-sm font-semibold text-foreground">Política de devoluciones</p>
+                  <p className="text-sm font-semibold text-foreground">Acepto la política de devoluciones</p>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                     {NO_REFUND_POLICY_TEXT}
                   </p>
                 </div>
-              </div>
+              </label>
 
-              <a
-                href={getWhatsAppEnrollmentUrl(cartCourse.title, user?.email)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block"
-              >
-                <Button className="w-full gradient-hero text-primary-foreground border-0 py-6 text-lg font-bold">
+              {acceptedNoRefund ? (
+                <a
+                  href={getWhatsAppEnrollmentUrl(cartCourse.title, user?.email)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                >
+                  <Button className="w-full gradient-hero text-primary-foreground border-0 py-6 text-lg font-bold">
+                    <MessageCircle className="mr-2 h-5 w-5" />
+                    Inscríbete por WhatsApp
+                  </Button>
+                </a>
+              ) : (
+                <Button disabled className="w-full py-6 text-lg font-bold">
                   <MessageCircle className="mr-2 h-5 w-5" />
                   Inscríbete por WhatsApp
                 </Button>
-              </a>
+              )}
             </div>
           </div>
 

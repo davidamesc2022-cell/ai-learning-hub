@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
+import { Checkbox } from "@/components/ui/checkbox";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CourseCard from "@/components/CourseCard";
@@ -20,6 +21,7 @@ export default function CourseDetail() {
   const { user, isEnrolledIn, enrollInCourse } = useAuth();
   const isAdmin = isUserAdmin(user?.email);
   const [isEnrolling, setIsEnrolling] = useState(false);
+  const [acceptedNoRefund, setAcceptedNoRefund] = useState(false);
 
   const course = id ? getCourseById(id) : undefined;
   const relatedCourses = id ? getRelatedCourses(id) : [];
@@ -377,22 +379,45 @@ export default function CourseDetail() {
 
                         <div className="text-center pb-1">
                           <span className="text-3xl font-extrabold text-primary">S/ {course.price}</span>
+                          <p className="text-xs text-muted-foreground mt-0.5">IGV incluido · Acceso por 1 año</p>
                         </div>
 
-                        <a
-                          href={getWhatsAppEnrollmentUrl(course.title, user?.email)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                        >
+                        <label className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-muted-foreground cursor-pointer leading-relaxed">
+                          <Checkbox
+                            checked={acceptedNoRefund}
+                            onCheckedChange={(v) => setAcceptedNoRefund(Boolean(v))}
+                            className="mt-0.5"
+                          />
+                          <span>
+                            Acepto la condición: <strong className="text-foreground">{NO_REFUND_POLICY_TEXT}</strong>
+                          </span>
+                        </label>
+
+                        {acceptedNoRefund ? (
+                          <a
+                            href={getWhatsAppEnrollmentUrl(course.title, user?.email)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block"
+                          >
+                            <Button
+                              className="w-full gradient-hero text-primary-foreground border-0 h-12 text-base font-bold shadow-lg hover:opacity-90"
+                              size="lg"
+                            >
+                              <MessageCircle className="mr-2 h-5 w-5" />
+                              Inscríbete por WhatsApp
+                            </Button>
+                          </a>
+                        ) : (
                           <Button
-                            className="w-full gradient-hero text-primary-foreground border-0 h-12 text-base font-bold shadow-lg hover:opacity-90"
+                            disabled
+                            className="w-full h-12 text-base font-bold"
                             size="lg"
                           >
                             <MessageCircle className="mr-2 h-5 w-5" />
                             Inscríbete por WhatsApp
                           </Button>
-                        </a>
+                        )}
                         <p className="text-xs text-muted-foreground text-center">
                           El acceso se habilita manualmente tras confirmar tu pago.
                         </p>

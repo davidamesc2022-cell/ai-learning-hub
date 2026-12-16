@@ -86,6 +86,14 @@ export const WHATSAPP_ENROLLMENT_NUMBER = "51913321222";
 export const NO_REFUND_POLICY_TEXT =
   "No hay devolución por cambio de opinión ni porque el curso no resulte para ti. Un cobro duplicado o algo ofrecido que no se entregue se atienden según la ley.";
 
+export const PROVIDER_INFO = {
+  commercialName: "Academia David Ames",
+  businessName: "Grupo Empresarial Marena S.A.C.",
+  ruc: "20613668480",
+  address: "Jirón Alonso Mercadillo 900, Chupaca, Junín",
+  email: "davidamesc2022@gmail.com",
+};
+
 export function getWhatsAppEnrollmentUrl(courseTitle: string, userEmail?: string): string {
   const emailPart = userEmail ? ` Mi correo registrado es: ${userEmail}` : "";
   const message = `Hola David Ames, deseo inscribirme en el curso "${courseTitle}".${emailPart}`;

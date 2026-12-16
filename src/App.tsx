@@ -18,6 +18,7 @@ import Pricing from "./pages/Pricing";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Terms from "./pages/Terms";
+import LibroReclamaciones from "./pages/LibroReclamaciones";
 import Admin from "./pages/Admin";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
@@ -51,6 +52,7 @@ const App = () => (
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/libro-de-reclamaciones" element={<LibroReclamaciones />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

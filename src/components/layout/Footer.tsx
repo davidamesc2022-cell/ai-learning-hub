@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Instagram, Youtube, Facebook } from "lucide-react";
+import { Instagram, Youtube, Facebook, BookOpen } from "lucide-react";
+import { PROVIDER_INFO } from "@/data/constants";
 
 const SOCIAL_LINKS = [
   {
@@ -74,11 +75,20 @@ export default function Footer() {
                 Contacto por WhatsApp
               </a>
               <Link to="/terms" className="block text-slate-400 hover:text-primary transition-colors">Términos y condiciones</Link>
+              <Link
+                to="/libro-de-reclamaciones"
+                className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-white hover:border-primary hover:text-primary transition-colors"
+              >
+                <BookOpen className="h-4 w-4 text-primary shrink-0" />
+                <span>Libro de Reclamaciones</span>
+              </Link>
             </div>
           </div>
         </div>
         <div className="mt-8 pt-8 border-t border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">© {new Date().getFullYear()} David Ames Academy. Todos los derechos reservados.</p>
+          <div className="text-xs text-slate-500 text-center sm:text-left">
+            <p>© {new Date().getFullYear()} {PROVIDER_INFO.commercialName} — operada por {PROVIDER_INFO.businessName} (RUC {PROVIDER_INFO.ruc}).</p>
+          </div>
           <div className="flex items-center gap-5">
             {SOCIAL_LINKS.map((s) => (
               <a

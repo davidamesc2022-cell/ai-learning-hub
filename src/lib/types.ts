@@ -83,6 +83,7 @@ export interface EnrolledCourse {
   lastLesson: string;
   completed: boolean;
   enrolledAt?: string;
+  expiresAt?: string;
 }
 
 // ── Usuario ──────────────────────────────────────────────────

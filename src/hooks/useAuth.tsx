@@ -75,7 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 courseId: e.course_id,
                 progress: e.progress || 0,
                 completed: e.completed || false,
-                lastLesson: e.last_lesson_id || undefined
+                lastLesson: e.last_lesson_id || undefined,
+                enrolledAt: e.enrolled_at || undefined,
+                expiresAt: e.expires_at || undefined,
             })) : [];
 
             // Transformamos el registro Profile a la estructura Type User
@@ -206,9 +208,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const isEnrolledIn = useCallback(
         (courseId: string): boolean => {
-            return (
-                state.user?.enrolledCourses.some((e) => e.courseId === courseId) ?? false
-            );
+            const enrollment = state.user?.enrolledCourses.find((e) => e.courseId === courseId);
+            if (!enrollment) return false;
+            const now = Date.now();
+            if (enrollment.expiresAt) {
+                return new Date(enrollment.expiresAt).getTime() > now;
+            }
+            if (enrollment.enrolledAt) {
+                const oneYearMs = 365 * 24 * 60 * 60 * 1000;
+                return new Date(enrollment.enrolledAt).getTime() + oneYearMs > now;
+            }
+            return true;
         },
         [state.user]
     );
