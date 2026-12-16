@@ -491,7 +491,7 @@ export default function Admin() {
                       <SelectContent>
                         {courses.map(c => (
                           <SelectItem key={c.id} value={c.id}>
-                            {c.title} ({c.isFree ? 'Gratis' : `S/ ${c.price}`})
+                            {c.isPublished === false ? "[BORRADOR] " : ""}{c.title} ({c.isFree ? 'Gratis' : `S/ ${c.price}`})
                           </SelectItem>
                         ))}
                       </SelectContent>

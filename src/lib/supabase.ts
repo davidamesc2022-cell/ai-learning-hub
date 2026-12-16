@@ -34,3 +34,42 @@ export const publicSupabase = createClient(supabaseUrl, supabaseAnonKey, {
         detectSessionInUrl: false
     }
 });
+
+// Cliente sin locks que adjunta el JWT actual de sesión (si existe) para consultas de lectura del administrador
+export function getStatelessAuthSupabase() {
+    let accessToken: string | null = null;
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
+                const raw = localStorage.getItem(key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed?.access_token) {
+                        accessToken = parsed.access_token;
+                        break;
+                    }
+                }
+            }
+        }
+    } catch {
+        accessToken = null;
+    }
+
+    if (!accessToken) {
+        return publicSupabase;
+    }
+
+    return createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+        },
+        global: {
+            headers: {
+                Authorization: `Bearer ${accessToken}`
+            }
+        }
+    });
+}

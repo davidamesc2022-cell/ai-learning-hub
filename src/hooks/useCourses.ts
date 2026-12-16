@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
-import { supabase, publicSupabase } from "@/lib/supabase";
+import { supabase, publicSupabase, getStatelessAuthSupabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
+import { isUserAdmin } from "@/data/constants";
 import type { Course, CourseFilters } from "@/lib/types";
 
 // ─────────────────────────────────────────────────────────────
@@ -14,6 +16,8 @@ const DEFAULT_FILTERS: CourseFilters = {
 };
 
 export function useCourses(initialFilters?: Partial<CourseFilters>) {
+    const { user } = useAuth();
+    const isAdmin = isUserAdmin(user?.email);
     const [courses, setCourses] = useState<Course[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -24,30 +28,60 @@ export function useCourses(initialFilters?: Partial<CourseFilters>) {
     });
 
     useEffect(() => {
+        let cancelled = false;
+
+        const withTimeout = <T,>(promise: PromiseLike<T>, ms: number): Promise<T> => {
+            return Promise.race([
+                Promise.resolve(promise),
+                new Promise<never>((_, reject) =>
+                    setTimeout(() => reject(new Error("Tiempo de espera agotado al consultar cursos")), ms)
+                ),
+            ]);
+        };
+
         const fetchCourses = async () => {
             setIsLoading(true);
+            setError(null);
             try {
-                let data, error;
+                let data: any = null;
+                let error: any = null;
                 let attempts = 0;
-                
-                // Reintento automático para manejar errores de bloquedo de WebLocks (Extensiones/Multi-tabs)
+
+                // El admin usa un cliente sin locks con su JWT para previsualizar cursos en borrador (is_published = false)
+                const client = isAdmin ? getStatelessAuthSupabase() : publicSupabase;
+
                 while (attempts < 3) {
-                    const res = await publicSupabase
-                        .from('courses')
-                        .select('*, modules(*, lessons(*))');
-                    
-                    data = res.data;
-                    error = res.error;
-                    
+                    try {
+                        const res = await withTimeout(
+                            client.from('courses').select('*, modules(*, lessons(*))'),
+                            8000
+                        );
+                        data = res.data;
+                        error = res.error;
+                    } catch (timeoutErr: any) {
+                        if (isAdmin) {
+                            console.warn("Cliente autenticado tardó demasiado, usando consulta pública como respaldo...");
+                            const fallbackRes = await withTimeout(
+                                publicSupabase.from('courses').select('*, modules(*, lessons(*))'),
+                                8000
+                            );
+                            data = fallbackRes.data;
+                            error = fallbackRes.error;
+                            break;
+                        }
+                        throw timeoutErr;
+                    }
+
                     if (error && (error.message.includes('lock') || error.message.includes('AbortError') || error.message.includes('bloqueo'))) {
                         attempts++;
                         console.warn(`Reintentando carga de Supabase (Intento ${attempts})...`);
-                        await new Promise(resolve => setTimeout(resolve, 800)); // Esperar casi 1 seg antes de reintentar
+                        await new Promise(resolve => setTimeout(resolve, 800));
                         continue;
                     }
                     break;
                 }
 
+                if (cancelled) return;
                 if (error) throw error;
 
                 // Mapear campos de snake_case (DB) a camelCase (Frontend Interface)
@@ -114,6 +148,7 @@ export function useCourses(initialFilters?: Partial<CourseFilters>) {
                     })(),
                     isNew: row.is_new,
                     isPopular: row.is_popular,
+                    isPublished: row.is_published !== false,
                     whatYouLearn: row.what_you_learn || [],
                     requirements: row.requirements || [],
                     forWho: row.for_who || [],
@@ -140,17 +175,26 @@ export function useCourses(initialFilters?: Partial<CourseFilters>) {
                         }))
                 }));
 
-                setCourses(formattedCourses);
+                if (!cancelled) {
+                    setCourses(formattedCourses);
+                }
             } catch (err: any) {
                 console.error("Error al cargar cursos:", err);
-                setError(err.message);
+                if (!cancelled) {
+                    setError(err.message);
+                }
             } finally {
-                setIsLoading(false);
+                if (!cancelled) {
+                    setIsLoading(false);
+                }
             }
         };
 
         fetchCourses();
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [isAdmin]);
 
     // ── Filtrado con memoización ───────────────────────────────
     const filteredCourses = useMemo<Course[]>(() => {

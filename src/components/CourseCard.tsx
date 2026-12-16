@@ -64,6 +64,9 @@ export default function CourseCard({ course }: { course: Course }) {
 
           {/* Badges top-right */}
           <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
+            {course.isPublished === false && (
+              <Badge className="bg-amber-500 text-slate-950 border-0 text-xs font-bold shadow-md">BORRADOR</Badge>
+            )}
             {isCompleted ? (
               <Badge className="bg-success text-success-foreground border-0 text-xs shadow-md">COMPLETADO</Badge>
             ) : isEnrolled ? (
@@ -95,8 +98,12 @@ export default function CourseCard({ course }: { course: Course }) {
           <h3 className="font-semibold text-base mb-2 group-hover:text-primary transition-colors line-clamp-2">{course.title}</h3>
           <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{course.description}</p>
           <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
-            <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-warning text-warning" />{course.rating}</span>
-            <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{course.students.toLocaleString()}</span>
+            {course.rating > 0 && (
+              <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-warning text-warning" />{course.rating}</span>
+            )}
+            {course.students > 0 && (
+              <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{course.students.toLocaleString()}</span>
+            )}
             <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{course.duration}</span>
           </div>
 

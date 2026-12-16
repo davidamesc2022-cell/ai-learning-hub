@@ -11,13 +11,14 @@ import Footer from "@/components/layout/Footer";
 import CourseCard from "@/components/CourseCard";
 import { useCourses } from "@/hooks/useCourses";
 import { useAuth } from "@/hooks/useAuth";
-import { SHOW_MEMBERSHIPS, NO_REFUND_POLICY_TEXT, getWhatsAppEnrollmentUrl } from "@/data/constants";
+import { SHOW_MEMBERSHIPS, NO_REFUND_POLICY_TEXT, getWhatsAppEnrollmentUrl, isUserAdmin } from "@/data/constants";
 
 export default function CourseDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { getCourseById, getRelatedCourses, isLoading } = useCourses();
   const { user, isEnrolledIn, enrollInCourse } = useAuth();
+  const isAdmin = isUserAdmin(user?.email);
   const [isEnrolling, setIsEnrolling] = useState(false);
 
   const course = id ? getCourseById(id) : undefined;
@@ -90,7 +91,18 @@ export default function CourseDetail() {
                 <h1 className="text-3xl md:text-4xl font-bold mb-4 text-primary-foreground">{course.title}</h1>
                 <p className="text-muted-foreground mb-4 max-w-2xl">{course.longDescription || course.description}</p>
                 <div className="flex flex-wrap items-center gap-4 text-sm mb-4">
-                  <span className="flex items-center gap-1"><Star className="h-4 w-4 fill-warning text-warning" /> {course.rating} <span className="text-muted-foreground">({(course.students || 0).toLocaleString()} estudiantes)</span></span>
+                  {(course.rating > 0 || course.students > 0) && (
+                    <span className="flex items-center gap-1">
+                      {course.rating > 0 && (
+                        <>
+                          <Star className="h-4 w-4 fill-warning text-warning" /> {course.rating}
+                        </>
+                      )}
+                      {course.students > 0 && (
+                        <span className="text-muted-foreground">({course.students.toLocaleString()} estudiantes)</span>
+                      )}
+                    </span>
+                  )}
                   <span className="flex items-center gap-1"><Clock className="h-4 w-4 text-muted-foreground" /> {course.duration}</span>
                   <Badge variant="outline" className="text-xs border-muted-foreground/30 text-muted-foreground">{course.level}</Badge>
                 </div>
@@ -114,7 +126,7 @@ export default function CourseDetail() {
                 <TabsList className="w-full justify-start bg-muted/50 mb-6">
                   <TabsTrigger value="descripcion">Descripción</TabsTrigger>
                   <TabsTrigger value="curriculum">Currículum</TabsTrigger>
-                  <TabsTrigger value="reviews">Reviews</TabsTrigger>
+                  {course.rating > 0 && <TabsTrigger value="reviews">Reviews</TabsTrigger>}
                 </TabsList>
 
                 <TabsContent value="descripcion" className="space-y-8">
@@ -156,7 +168,7 @@ export default function CourseDetail() {
                     <Accordion type="multiple" defaultValue={["m1"]} className="space-y-3">
                       {safeModules.map((mod) => {
                         const hasOnlyPaidLessons = (mod.lessons || []).length > 0 && (mod.lessons || []).every((l: any) => !l.isFree);
-                        const isLockedForUser = hasOnlyPaidLessons && (!user || !isEnrolledIn(course.id));
+                        const isLockedForUser = hasOnlyPaidLessons && !isAdmin && (!user || !isEnrolledIn(course.id));
                         return (
                         <AccordionItem key={mod.id} value={mod.id} className="border border-border rounded-lg px-4">
                           <AccordionTrigger className="text-sm font-semibold hover:no-underline">
@@ -174,7 +186,7 @@ export default function CourseDetail() {
                           <AccordionContent>
                             <div className="space-y-2 pb-2">
                               {(mod.lessons || []).map((lesson) => {
-                                const canPlay = lesson.isFree || (user && isEnrolledIn(course.id));
+                                const canPlay = lesson.isFree || isAdmin || (user && isEnrolledIn(course.id));
                                 return (
                                   <div 
                                     key={lesson.id} 
@@ -188,7 +200,7 @@ export default function CourseDetail() {
                                         navigate("/auth");
                                         return;
                                       }
-                                      if (!isEnrolledIn(course.id)) {
+                                      if (!isAdmin && !isEnrolledIn(course.id)) {
                                         if (!course.isFree) return;
                                         setIsEnrolling(true);
                                         await enrollInCourse(course.id);
@@ -200,7 +212,7 @@ export default function CourseDetail() {
                                   >
                                     <div className="flex items-start gap-3 py-1">
                                       <div className="mt-0.5">
-                                        {lesson.isFree ? <Play className="h-4 w-4 text-primary fill-primary/10" /> : <Lock className="h-4 w-4 text-muted-foreground" />}
+                                        {canPlay ? <Play className="h-4 w-4 text-primary fill-primary/10" /> : <Lock className="h-4 w-4 text-muted-foreground" />}
                                       </div>
                                       <div className="flex flex-col">
                                         <div className="flex items-center gap-2 flex-wrap">
@@ -212,7 +224,9 @@ export default function CourseDetail() {
                                         )}
                                       </div>
                                     </div>
-                                    <span className="text-xs text-muted-foreground">{lesson.duration || "10 min"}</span>
+                                    {lesson.duration && (
+                                      <span className="text-xs text-muted-foreground">{lesson.duration}</span>
+                                    )}
                                   </div>
                                 );
                               })}
@@ -389,10 +403,11 @@ export default function CourseDetail() {
                   <p className="font-semibold">Este curso incluye:</p>
                   <div className="space-y-2.5 text-muted-foreground">
                     <p className="flex items-center gap-2"><Play className="h-4 w-4 text-primary" />{course.lessonsCount} lecciones · {course.duration}</p>
-                    <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" />{(course.students || 0).toLocaleString()} estudiantes</p>
+                    {course.students > 0 && (
+                      <p className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" />{course.students.toLocaleString()} estudiantes</p>
+                    )}
                     <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" />Actualizado: {course.updatedAt}</p>
                     <p className="flex items-center gap-2"><Globe className="h-4 w-4 text-primary" />Idioma: Español</p>
-                    <p className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-success" />Certificado de finalización</p>
                     <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" />{course.isFree ? "Acceso gratuito" : "Acceso por 1 año"}</p>
                     <p className="flex items-center gap-2"><Download className="h-4 w-4 text-primary" />Recursos descargables</p>
                     <p className="flex items-start gap-2 text-xs leading-relaxed pt-1"><Shield className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" /><span>{NO_REFUND_POLICY_TEXT}</span></p>

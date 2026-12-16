@@ -86,9 +86,14 @@ export default function ThankYou() {
               <div className="text-xs text-primary font-bold tracking-wider uppercase mb-1">Tu nuevo curso</div>
               <h2 className="text-xl font-bold mb-2 leading-tight">{course.title}</h2>
               <div className="flex items-center justify-center sm:justify-start gap-1 text-sm text-muted-foreground">
-                <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-                <span className="font-medium text-foreground">{course.rating}</span>
-                <span>• {course.lessonsCount} lecciones</span>
+                {course.rating > 0 && (
+                  <>
+                    <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+                    <span className="font-medium text-foreground">{course.rating}</span>
+                    <span>•</span>
+                  </>
+                )}
+                <span>{course.lessonsCount} lecciones</span>
               </div>
             </div>
           </div>

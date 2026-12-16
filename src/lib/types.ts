@@ -58,6 +58,7 @@ export interface Course {
   thumbnailUrl?: string;
   isNew?: boolean;
   isPopular?: boolean;
+  isPublished?: boolean;
   updatedAt: string;
   modules: Module[];
   whatYouLearn: string[];

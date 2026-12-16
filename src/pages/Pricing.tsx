@@ -14,7 +14,7 @@ const faqs = [
   { q: "¿Hay devolución?", a: NO_REFUND_POLICY_TEXT },
   { q: "¿Los cursos gratuitos son realmente gratis?", a: "¡Sí! Los cursos gratuitos son completamente gratis, sin costos ocultos. Solo necesitas crear una cuenta." },
   { q: "¿Puedo cambiar de plan en cualquier momento?", a: "Sí, puedes actualizar o degradar tu plan cuando quieras. Los cambios se aplican al inicio del siguiente período de facturación." },
-  { q: "¿Los certificados tienen validez profesional?", a: "Nuestros certificados son verificables digitalmente y reconocidos en la industria. Con el plan Pro y Elite obtienes certificados con verificación blockchain." },
+  { q: "¿Los cursos incluyen certificado?", a: "El certificado es opcional y tiene un costo adicional de S/ 10 al completar el curso." },
 ];
 
 export default function Pricing() {

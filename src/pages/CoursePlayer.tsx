@@ -37,6 +37,10 @@ export default function CoursePlayer() {
 
   const allLessonIdsStr = course?.modules?.flatMap(m => m.lessons?.map(l => l.id) || [])?.join(',') || '';
 
+  const allLessons = course?.modules?.flatMap((m) => m.lessons || []) || [];
+  const currentIdx = allLessons.findIndex((l) => l.id === lessonId);
+  const currentLesson = currentIdx !== -1 ? allLessons[currentIdx] : allLessons[0];
+
   useEffect(() => {
     if (!allLessonIdsStr) return;
     const lessonIds = allLessonIdsStr.split(',');
@@ -44,6 +48,20 @@ export default function CoursePlayer() {
         setCompleted(completedIds);
     });
   }, [allLessonIdsStr, getCompletedLessons]);
+
+  useEffect(() => {
+    if (!currentLesson?.id) return;
+    try {
+      const stored = localStorage.getItem(`comments_${currentLesson.id}`);
+      if (stored) {
+        setComments(JSON.parse(stored));
+      } else {
+        setComments([]);
+      }
+    } catch {
+      setComments([]);
+    }
+  }, [currentLesson?.id]);
 
   if (isLoading) {
     return (
@@ -56,10 +74,6 @@ export default function CoursePlayer() {
       </div>
     );
   }
-
-  const allLessons = course?.modules?.flatMap((m) => m.lessons || []) || [];
-  const currentIdx = allLessons.findIndex((l) => l.id === lessonId);
-  const currentLesson = currentIdx !== -1 ? allLessons[currentIdx] : allLessons[0];
 
   if (!course || !course.modules || course.modules.length === 0 || allLessons.length === 0 || !currentLesson) {
     return (
@@ -85,20 +99,6 @@ export default function CoursePlayer() {
 
   const prevLesson = currentIdx > 0 ? allLessons[currentIdx - 1] : null;
   const nextLesson = currentIdx < allLessons.length - 1 ? allLessons[currentIdx + 1] : null;
-
-  useEffect(() => {
-    if (!currentLesson?.id) return;
-    try {
-      const stored = localStorage.getItem(`comments_${currentLesson.id}`);
-      if (stored) {
-        setComments(JSON.parse(stored));
-      } else {
-        setComments([]);
-      }
-    } catch {
-      setComments([]);
-    }
-  }, [currentLesson?.id]);
 
   const handleAddComment = () => {
     if (!newComment.trim() || !currentLesson?.id) return;
